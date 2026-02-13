@@ -1,0 +1,21 @@
+---
+description: Standard deploy command for Westy Apps Script project
+alwaysApply: true
+---
+
+# Westy Deploy (/push)
+
+When the user says **/push**, run the push command to deploy code to Apps Script.
+
+## Push command (deploys all code)
+
+```powershell
+npm run push
+```
+
+Or from project root:
+```powershell
+.\push.ps1
+```
+
+Both run `clasp push --force` from `c:\Users\hp\Documents\Westy`.

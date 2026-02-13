@@ -1,0 +1,186 @@
+﻿KYC / KYB DOCUMENT REVIEW MODULE
+Google Workspace Implementation Guide
+Google Sheets  •  Apps Script  •  Gemini AI  •  Google Drive
+Version 1.0  |  February 2026
+1. How It Works
+This module turns a Google Sheet into a live KYC/KYB compliance dashboard. Drop documents into a Google Drive folder — the system automatically extracts text, translates it to English, scans for emails and websites, assesses risk, and logs everything across six organised dashboard tabs.
+1.1  System Architecture
+Component
+Role
+Google Drive Folder
+The intake point. Drop PDF, DOCX, JPG, or PNG files here. The script monitors this folder every 15 minutes.
+Apps Script (Backend)
+Five .gs files handle: config, sheet setup, Gemini AI calls, text extraction, and the main processing pipeline.
+Gemini 1.5 Pro (AI)
+Called via UrlFetchApp. Handles translation, entity extraction, contact scanning, and risk assessment in a single call.
+Google Drive OCR
+Built-in Drive OCR converts scanned documents and images to text automatically. No external OCR service needed.
+Google Sheet Dashboard
+Six colour-coded tabs: Submission Log, Extracted Entities, Emails & Websites, Risk Flags, Translations, and Review Workflow.
+Email Alerts
+Optional. Sends an email notification when a high or critical risk document is detected.
+1.2  Dashboard Tabs
+Tab
+Scope
+Key Columns
+📋 Submission Log
+Every document
+Date, file name, doc type, language, risk level, status, Drive link
+👤 Extracted Entities
+Per document
+Full name/company, DOB/inc date, address, country, ID numbers
+📧 Emails & Websites
+Per document
+All emails, URLs, phone numbers found anywhere in the document
+🚩 Risk Flags
+Per flag
+Category, severity (colour-coded), description, field reference
+🌐 Translations
+Per document
+Detected language, English translation, AI summary, confidence %
+✅ Review Workflow
+Per document
+Status dropdown (Pending/Approved/Rejected), reviewer, notes
+2. Script Files Overview
+The module is split across 5 Apps Script files. Each file has one responsibility, making them easy to edit independently.
+File
+Purpose
+00_Config.gs
+Central configuration. All IDs, API keys, and settings. Edit this first.
+01_SetupSheets.gs
+Creates and formats all 6 dashboard tabs. Run setupDashboard() once.
+02_GeminiService.gs
+Calls Gemini API. Contains the KYC prompt, JSON parser, and regex contact scanner.
+03_DocumentExtractor.gs
+Extracts text from PDF, DOCX, and images using Drive's built-in OCR.
+05_Processor.gs
+Main orchestrator. Scans Drive folder, runs the pipeline, writes results, sends alerts, and adds the custom menu.
+3. Step-by-Step Setup
+Step 1 — Create Your Google Sheet
+Go to sheets.google.com and create a new blank spreadsheet.
+Name it: KYC/KYB Document Review Dashboard
+Copy the URL. Your Spreadsheet ID is between /d/ and /edit in the URL.
+Example: docs.google.com/spreadsheets/d/  THIS_IS_YOUR_ID  /edit
+TIP
+Keep this tab open — you will need to paste the Spreadsheet ID into Config in Step 3.
+Step 2 — Create Your Drive Intake Folder
+Go to drive.google.com and create a new folder named: KYC Documents Intake
+Copy the folder URL. Your Folder ID is the long string at the end of the URL.
+Example: drive.google.com/drive/folders/  THIS_IS_YOUR_FOLDER_ID
+Step 3 — Open Apps Script
+In your Google Sheet, click Extensions > Apps Script.
+This opens the Apps Script editor. Delete the default Code.gs file contents.
+Click the + button next to Files to create new script files.
+Create 5 files with these exact names (without .gs — it adds it automatically):
+00_Config
+01_SetupSheets
+02_GeminiService
+03_DocumentExtractor
+05_Processor
+Step 4 — Paste the Script Code
+Copy the contents of each provided .gs file into the matching Apps Script file.
+Start with 00_Config.gs — fill in your IDs and API key before saving.
+Step 5 — Configure 00_Config.gs
+Open 00_Config.gs and update these three values:
+DRIVE_FOLDER_ID:  paste your Drive folder ID from Step 2
+SPREADSHEET_ID:   paste your Sheet ID from Step 1
+GEMINI_API_KEY:   paste your Gemini API key (see Step 6)
+Step 6 — Get Your Gemini API Key
+Go to aistudio.google.com
+Sign in with your Google account.
+Click Get API Key > Create API Key.
+Copy the key and paste it into GEMINI_API_KEY in 00_Config.gs.
+NOTE
+Your Gemini API key is free for moderate usage. For production use, review quota limits at ai.google.dev/pricing.
+Step 7 — Enable Required Google APIs
+In the Apps Script editor, click Project Settings (gear icon on the left).
+Scroll to Google Services and click Add a service.
+Add: Google Drive API  (required for PDF/image OCR conversion).
+Save the project settings.
+Step 8 — Run the Setup
+In the Apps Script editor, select the function setupDashboard from the dropdown.
+Click Run (play button). Approve the permissions popup.
+Switch back to your Google Sheet — all 6 tabs will have been created and formatted.
+Step 9 — Install the Auto-Trigger
+Back in the Apps Script editor, select installTrigger from the dropdown.
+Click Run. This schedules processNewDocuments to run every 15 minutes.
+You can also trigger manually anytime from the KYC/KYB Tools menu in your Sheet.
+4. Day-to-Day Usage
+Submitting Documents
+Drop any PDF, DOCX, JPG, or PNG file into your KYC Documents Intake Drive folder. Within 15 minutes, the system will automatically pick it up and process it. You can also trigger processing immediately from the sheet menu.
+Format
+How it's handled
+Supported: PDF
+Text-based PDFs are read directly. Scanned PDFs are automatically OCR'd.
+Supported: DOCX
+Word documents are converted to Google Docs format to extract all text.
+Supported: JPG/PNG
+Images are OCR'd using Google Drive's built-in engine. Supports 50+ languages.
+Max file size
+20 MB per file (configurable in 00_Config.gs via MAX_FILE_SIZE_MB).
+Reviewing Documents
+Open the ✅ Review Workflow tab. Use the Status dropdown in column C to update each document:
+Pending — awaiting review (default)
+Under Review — currently being reviewed
+Approved — KYC/KYB check passed
+Rejected — document failed KYC/KYB checks
+Needs More Info — additional documents required
+Fill in the Reviewer column (column D) with the reviewer's name and add notes in column F. The Dashboard tab automatically counts approvals, rejections, and pending items.
+The Custom Menu
+When the Google Sheet is open, a KYC/KYB Tools menu appears in the top menu bar. It contains:
+Menu Item
+What it does
+Process New Documents Now
+Manually trigger a scan of the Drive folder immediately.
+Setup Dashboard Tabs
+Re-run the full tab setup (safe to run again — won't delete data).
+Install Auto-Trigger
+Set up the 15-minute background polling trigger.
+Remove Auto-Trigger
+Pause automatic processing.
+Refresh Dashboard Stats
+Force the stats row to recalculate.
+5. Customisation Guide
+Change the Processing Frequency
+Open 05_Processor.gs and find the installTrigger() function. Change everyMinutes(15) to any value: 5, 10, 30, or 60.
+ScriptApp.newTrigger('processNewDocuments')
+  .timeBased()
+  .everyMinutes(30)   // <-- change this
+  .create();
+TIP
+After changing the frequency, run removeTrigger() then installTrigger() again to apply the change.
+Use Gemini Flash Instead of Pro
+For faster (but slightly less accurate) processing, change the model in 00_Config.gs:
+GEMINI_MODEL: "gemini-1.5-flash"   // faster, lower cost
+GEMINI_MODEL: "gemini-1.5-pro"     // higher accuracy (default)
+Enable Email Alerts
+In 00_Config.gs, set NOTIFY_EMAIL to your email address:
+NOTIFY_EMAIL: "compliance@yourcompany.com"
+Alerts are sent automatically for any document with an overall risk level of high or critical. To also alert on medium risk, update NOTIFY_ON_RISK:
+NOTIFY_ON_RISK: ["medium", "high", "critical"]
+Add More Risk Categories
+The KYC prompt in 02_GeminiService.gs lists the categories Gemini can flag. To add new categories, update the category field in the risk_flags section of the KYC_ANALYSIS_PROMPT variable. For example:
+"category": "EXPIRED_DOCUMENT|DATA_MISMATCH|...|YOUR_NEW_CATEGORY"
+Process a Specific File Manually
+To re-process or test with a single file, open Apps Script and run:
+processSingleById("YOUR_GOOGLE_DRIVE_FILE_ID")
+The file ID is the long string in the file's Drive URL.
+6. Troubleshooting
+Problem
+Solution
+Files not being picked up
+Check DRIVE_FOLDER_ID in Config. Confirm the trigger is installed (run installTrigger). Check Apps Script execution log for errors.
+PDF text extraction fails
+Ensure Google Drive API is added under Services in Project Settings. The file may be password-protected.
+Gemini returns no result
+Check GEMINI_API_KEY is correct. Visit aistudio.google.com to verify your key is active and has quota remaining.
+Sheet tabs not created
+Run setupDashboard() again from the Apps Script editor. Check SPREADSHEET_ID is correct in Config.
+Execution timeout (6 min limit)
+Apps Script has a 6-minute limit per execution. Large batches of documents will process across multiple trigger runs — this is normal.
+File processed twice
+Run removeTrigger() then installTrigger() to reset. Duplicate triggers can cause double-processing.
+OCR gives poor results
+Image quality matters. 300 DPI or higher gives the best OCR accuracy. The Drive OCR engine supports most Latin, Arabic, Chinese, and Cyrillic scripts.
+DEBUG TIP
+Check the Apps Script execution log after every run: Extensions > Apps Script > Executions. All processing steps are logged there.

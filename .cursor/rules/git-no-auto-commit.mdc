@@ -1,0 +1,10 @@
+---
+description: Git - never auto-commit; only commit when user explicitly gives permission
+alwaysApply: true
+---
+
+# Git Policy
+
+- **Never run `git commit` or `git push` automatically** when making code changes.
+- Only commit when the user explicitly asks (e.g., "commit this", "save to github", "push these changes").
+- If the user says "push" alone, that refers to `clasp push` (Apps Script), not git.

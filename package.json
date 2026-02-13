@@ -1,0 +1,16 @@
+{
+  "name": "westy-apps-script",
+  "version": "1.0.0",
+  "description": "Google Apps Script project for Westy - linked to associated spreadsheet",
+  "scripts": {
+    "push": "clasp push --force",
+    "pull": "clasp pull",
+    "open": "clasp open",
+    "login": "clasp login",
+    "deploy": "clasp deploy"
+  },
+  "keywords": ["clasp", "apps-script", "kyc"],
+  "devDependencies": {
+    "@google/clasp": "^3.1.0"
+  }
+}
